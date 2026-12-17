@@ -3,12 +3,13 @@ import {roomIdentity,checkRoomOrigin,corsHeaders} from '../../../lib/room-sessio
 import {newRoom,RoomError,transition,snapshot} from '../../../lib/room-engine.js';
 
 export const dynamic='force-dynamic';
-const ROOM='profilpas-christmas-2026';
+// The 23 December championship starts with a clean room; earlier test data remains archived.
+const ROOM='profilpas-christmas-2026-12-23';
 type Actor={key:string};
 type Row={version:number;body:string};
 const json=(req:Request,data:unknown,status=200,cookie?:string)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store, private','Vary':'Origin, Cookie',...corsHeaders(req),'X-Content-Type-Options':'nosniff',...(cookie?{'Set-Cookie':cookie}:{})}});
 function db(){if(!env.DB)throw new RoomError('The shared game room is not connected yet.',503);return env.DB;}
-async function load(){const database=db();await database.prepare('INSERT OR IGNORE INTO game_rooms(id,version,body) VALUES(?,0,?)').bind(ROOM,JSON.stringify(newRoom())).run();return await database.prepare('SELECT version,body FROM game_rooms WHERE id=?').bind(ROOM).first<Row>();}
+async function load(){const database=db();await database.prepare('INSERT OR IGNORE INTO game_rooms(id,version,body) VALUES(?,202612230000,?)').bind(ROOM,JSON.stringify(newRoom())).run();return await database.prepare('SELECT version,body FROM game_rooms WHERE id=?').bind(ROOM).first<Row>();}
 async function heartbeat(actor:Actor,now:number){await db().prepare('INSERT INTO game_presence(id,last_seen) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET last_seen=excluded.last_seen').bind(actor.key,now).run();}
 async function presence(){const rows=await db().prepare('SELECT id,last_seen FROM game_presence WHERE last_seen>?').bind(Date.now()-60000).all<{id:string;last_seen:number}>();return Object.fromEntries(rows.results.map(p=>[p.id,p.last_seen]));}
 function responseError(req:Request,e:unknown,cookie?:string){if(e instanceof RoomError)return json(req,{error:e.message},e.status,cookie);console.error('Game room request failed',e instanceof Error?e.message:'Unknown error');return json(req,{error:'The shared room could not be reached. Please retry in a moment.'},503,cookie);}

@@ -94,11 +94,11 @@ export default function GamesCentre(){
     <div className="player-select">{(room?.players||roster.map(p=>({...p,taken:false,ready:false,online:false,score:0,me:false}))).map((p,i)=>{
      const ready=p.ready&&p.online,taken=p.taken&&!p.me;
      return <div className={`player-wrap ${p.id==='jack'?'host-slot':''} ${p.me?'your-slot':''}`} key={p.id} data-player={p.id} style={{animationDelay:`${i*80}ms`}}>
-      <button className={`player-tile ${ready?'is-ready':''} ${p.me?'is-you':''}`} disabled={locked||taken||!!me&&!p.me} onClick={()=>p.me?act('ready',{ready:!p.ready}):choosePlayer(p.id)} aria-label={`${p.name}, ${p.id==='jack'?'ringmaster, ':''}${p.me?'your player':ready?'ready':taken?'already chosen':'choose player'}`}>
+      <button className={`player-tile ${ready?'is-ready':''} ${p.me?'is-you':''}`} disabled={locked||taken||!!me&&!p.me} onClick={()=>p.me?act('ready',{ready:true}):choosePlayer(p.id)} aria-label={`${p.name}, ${p.id==='jack'?'ringmaster, ':''}${p.me?(ready?'your player, player ready':'your player, ready up'):ready?'player ready':taken?'already chosen':'choose player'}`}>
        <span className="player-topline"><span>PLAYER 0{i+1}</span><span>{p.id==='jack'?'♛':ready?'✓':'✧'}</span></span>
        <div className="portrait-ring"><Avatar avatar={p.avatar}/>{p.me&&<span className="you-label">YOU</span>}</div>
        <h2>{p.name}</h2><p className="character-name">{p.title}</p>
-       <div className={`player-status ${ready?'ready':''}`}><i/>{ready?'READY TO PLAY':p.me?'CLICK TO READY UP':taken?p.online?'NOT READY':'RECONNECTING…':'CLICK TO JOIN'}</div>
+       <div className={`player-status ${ready?'ready':''}`}><i/>{ready?'PLAYER READY':p.me?'CLICK TO READY UP':taken?p.online?'NOT READY':'RECONNECTING…':'CLICK TO JOIN'}</div>
       </button>
       {room?.isHost&&!inIntro&&taken&&p.id!=='jack'&&<button className="release-button" disabled={locked} onClick={()=>{if(confirm(`Release ${p.name}’s slot so they can choose it again?`))act('release',{player:p.id});}}>Release slot</button>}
      </div>;
