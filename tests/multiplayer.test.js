@@ -77,3 +77,18 @@ test('replaying a completed game pauses the current game and preserves its progr
  assert.deepEqual(r.rounds.pictionary.strokes,[{id:'saved-drawing'}]);assert.equal(r.rounds.memory.phase,'ready');
  assert.equal(r.ledger.length,0);
 });
+
+
+test('late player can select a free name at a fresh game menu without restarting',()=>{
+ let r=change(newRoom(),'jack','join',{player:'jack'});r=change(r,'jack','start',{},time-INTRO_DURATION-INTRO_LEAD_IN);
+ r=change(r,'stu','join',{player:'stu'});assert.equal(snapshot(r,actors.stu,seen,time).me,'stu');assert.deepEqual(r.participants,['stu','jack']);assert.equal(r.stage,'menu');
+});
+test('late selection during a live round reserves the name without altering its roster or score',()=>{
+ let r=change(newRoom(),'jack','join',{player:'jack'});r=change(r,'jack','start',{},time-INTRO_DURATION-INTRO_LEAD_IN);r=change(r,'jack','choose',{game:'memory'});r=change(r,'jack','begin_game',{game:'memory',roundId:r.rounds.memory.id});const id=r.rounds.memory.id;
+ r=change(r,'stu','join',{player:'stu'});assert.equal(snapshot(r,actors.stu,seen,time).me,'stu');assert.deepEqual(r.participants,['jack']);assert.equal(r.rounds.memory.id,id);assert.equal(r.stage,'playing');
+});
+test('an abandoned solo room reopens without clearing the score or round',()=>{
+ let r=change(newRoom(),'jack','join',{player:'jack'});r=change(r,'jack','start',{},time-INTRO_DURATION-INTRO_LEAD_IN);r=change(r,'jack','choose',{game:'memory'});r=change(r,'jack','adjust',{player:'jack',points:2,reason:'Practice bonus'});const id=r.rounds.memory.id;
+ const expired={...seen,'session:jack':time-21000};r=transition(r,actors.stu,command('join',{player:'stu'}),expired,time);
+ assert.equal(r.stage,'lobby');assert.equal(r.rounds.memory.id,id);assert.equal(r.ledger[0].points,2);assert.equal(snapshot(r,actors.stu,expired,time).me,'stu');
+});
