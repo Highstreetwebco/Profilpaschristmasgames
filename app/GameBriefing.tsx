@@ -24,8 +24,11 @@ const briefings=[
  ],score:'Last afloat: 5 · 2nd: 3 · 3rd: 1 · 4th: 0. Finishing order decides; not hits.',keys:'Setup: arrows + R · Battle: click a square to fire',button:'Let’s position the ships',practice:'You’re playing against Santa’s Navy. Position your fleet and test your aim. Practice awards no points.'}
 ];
 
-export default function GameBriefing({game,isHost,locked,solo,onBegin}:{game:string;isHost:boolean;locked:boolean;solo:boolean;onBegin:()=>void}){
- const info=briefings.find(b=>b.id===game);
+const championshipRules:Record<string,{score:string;steps?:string[]}>={"pictionary":{"score":"Correct guess +2; successful artist +1. Time-out or other guesses: 0.","steps":["Everyone else sees the drawing, but not the word. First correct guess earns 2 points and the artist earns 1."]},"hangman":{"score":"New correct letter +1; whole word +3; wrong guess −1. Turns rotate; the setter scores 0.","steps":["Guess in turn, independently. On your turn submit one letter or the whole word; the setter sits out.","Wrong guesses use one of six shared lives. Correct letters reveal every occurrence. Jack can skip an absent guesser."]},"memory":{"score":"Fewest flips determines the finishing order. Equal flips tie; speed never breaks ties."},"battleships":{"score":"Last fleet afloat ranks first. First eliminated ranks last; hits do not decide placing."}};
+export default function GameBriefing({game,isHost,locked,solo,onBegin,modern=false}:{game:string;isHost:boolean;locked:boolean;solo:boolean;onBegin:()=>void;modern?:boolean}){
+ const base=briefings.find(b=>b.id===game),rule=modern?championshipRules[game]:undefined;
+ const info=base&&rule?{...base,score:rule.score,steps:base.steps.map(([title,body],i)=>[title,rule.steps?.[i-1]||body])}:base;
+ const scoringNote=modern?'Championship: 1st 10, 2nd 6, 3rd 3, 4th 0. Ties share the average. Highest total out of 40 wins; tied leaders play sudden death.':'All points automatically count towards the championship. Highest total wins; ties use Battleships placing if available, otherwise shared.';
  const heading=useRef<HTMLHeadingElement>(null),speech=useRef<SpeechSynthesisUtterance|null>(null);
  const[audioAvailable,setAudioAvailable]=useState(false),[speaking,setSpeaking]=useState(false),[audioError,setAudioError]=useState('');
  useEffect(()=>{
@@ -38,7 +41,7 @@ export default function GameBriefing({game,isHost,locked,solo,onBegin}:{game:str
   const synth=window.speechSynthesis;
   if(speech.current){speech.current.onend=null;speech.current.onerror=null;synth.cancel();speech.current=null;setSpeaking(false);return;}
   setAudioError('');
-  const text=`${info.presenter} here. ${info.line} ${info.name}. ${info.goal} ${info.steps.map(([title,body])=>`${title}. ${body}`).join(' ')} ${solo?info.practice:info.score+' All points automatically count towards the championship. Highest total wins; ties use Battleships placing if available, otherwise shared.'} When everyone is ready, Jack will open the game.`;
+  const text=`${info.presenter} here. ${info.line} ${info.name}. ${info.goal} ${info.steps.map(([title,body])=>`${title}. ${body}`).join(' ')} ${solo?info.practice:info.score+' '+scoringNote} When everyone is ready, Jack will open the game.`;
   const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-GB';utterance.rate=0.98;
   const voices=synth.getVoices(),voice=voices.find(v=>v.lang==='en-GB'&&v.localService)||voices.find(v=>v.lang==='en-GB');if(voice)utterance.voice=voice;
   utterance.onend=()=>{speech.current=null;setSpeaking(false);};utterance.onerror=()=>{speech.current=null;setSpeaking(false);setAudioError('Audio couldn’t play. All the rules are on screen.');};
@@ -57,7 +60,7 @@ export default function GameBriefing({game,isHost,locked,solo,onBegin}:{game:str
    <h2>{info.goal}</h2>
    <div className="briefing-facts">{info.facts.map(f=><span key={f}>{f}</span>)}</div>
    <ol className="briefing-steps">{info.steps.map(([title,body],i)=><li key={title}><span aria-hidden="true">0{i+1}</span><div><h3>{title}</h3><p>{body}</p></div></li>)}</ol>
-   <div className="briefing-score"><span>{solo?'SOLO PRACTICE':'POINTS UP FOR GRABS'}</span><p>{solo?info.practice:info.score}{!solo&&<> <small>All points automatically count towards the championship. Highest total wins; ties use Battleships placing if available, otherwise shared.</small></>}</p></div>
+   <div className="briefing-score"><span>{solo?'SOLO PRACTICE':'POINTS UP FOR GRABS'}</span><p>{solo?info.practice:info.score}{!solo&&<> <small>{scoringNote}</small></>}</p></div>
    <p className="briefing-keys">{info.keys}</p>
    <div className="briefing-actions">
     {isHost?<button className="button gold" disabled={locked} onClick={onBegin}>{locked?'Connecting…':info.button} <span>→</span></button>:<p className="briefing-wait" role="status"><span className="waiting-orbit"/>Waiting for Jack to open the game…</p>}
