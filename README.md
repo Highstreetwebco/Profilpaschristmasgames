@@ -142,3 +142,8 @@ Jack can restart the active game from Host controls or replay a completed game f
 Memory now waits 400 ms after a match, enough for the card flip, and retains the 1600 ms mismatch reveal. Ranking still uses only accepted card flips. Players who reconnect after missing the starting group now see an explicit spectator explanation instead of controls the server would reject.
 
 Validation: 100 unit/engine/render tests, TypeScript, a four-session API integration including concurrent single-game replay and preservation of unrelated scores, and the production build. Browser visual/pointer/audio testing remains unavailable. The remaining release check is a real four-laptop rehearsal, particularly 1366×768 with browser chrome and typical Windows display scaling.
+
+
+## Championship scoring (version 2 — fresh session)
+
+After a fresh reset, every game has equal weight: 1st 10, 2nd 6, 3rd 3, 4th 0. Ties share the average points for occupied places; maximum 40 before optional manual adjustments. Pictionary: +2 first correct guess, +1 successful artist. Hangman: individual turns, +1 new correct letter, +3 solving the word, −1 wrong guess. Memory ranks by fewest flips; Battleships ranks by elimination order. Points count once a competitive game completes. The host can retire offline Memory/Battleships players for zero, skip Hangman turns and use isolated solo practice. Tied championship leaders play private closest-number sudden death. Jack controls the synchronized reverse-order podium reveal. Existing sessions retain legacy scoring until reset. Rules screens follow the backend scoring version.

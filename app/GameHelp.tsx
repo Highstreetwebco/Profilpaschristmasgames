@@ -4,11 +4,12 @@ const guides=[
  {id:'memory',name:'Memory Match',goal:'Fewest card flips wins. Take your time.',steps:'Wait for everyone’s pictures to load. Jack starts the eight-second preview. Match all 12 pairs on your own board. Every card flip counts; speed does not. Places earn 5 / 3 / 1 points, with shared places for ties. Last place: Nob head.',keys:'Click a card · Or Tab into the board, arrows to move, Enter/Space to flip'},
  {id:'battleships',name:'Battleships',goal:'Last fleet afloat wins 5 points. Second: 3. Third: 1.',steps:'Position three ships privately and confirm. Once everyone is ready, click any untried enemy square. One shot per turn, hit or miss. Red pegs are hits; blue pegs are misses. Only your own ships are visible.',keys:'Setup: select a ship, arrows to move, R to rotate · Battle: Tab to a board, arrows to aim, Enter/Space to fire'}
 ];
-export default function GameHelp({game}:{game?:string|null}){
- const active=guides.find(g=>g.id===game);
+export default function GameHelp({game,modern=false}:{game?:string|null;modern?:boolean}){
+ const current=modern?guides.map(g=>({...g,...(g.id==='pictionary'?{goal:'First correct guess +2, artist +1.'}:g.id==='hangman'?{goal:'Correct letter +1, correct word +3, wrong guess −1.',steps:'Guess in individual turns. The setter sits out and the team shares six mistakes.'}:g.id==='memory'?{steps:'Study the board for eight seconds, then match all 12 pairs. Fewest flips wins; ties share the average placing points.'}:{goal:'Last fleet afloat wins; elimination order determines placement.'})})):guides;
+ const active=current.find(g=>g.id===game);
  return <><p className="eyebrow">LAPTOP PLAY GUIDE</p><h2 id="dialog-title">{active?active.name:<>Ready, steady, <em>festive.</em></>}</h2>
   {!active&&<p>Choose your own name, ready up and let Jack start. Keep this tab open on your own laptop; use Teams to chat. Fullscreen gives your game more room.</p>}
-  <div className={`help-games ${active?'single-guide':''}`}>{(active?[active]:guides).map(g=><article key={g.id}>{!active&&<h3>{g.name}</h3>}<strong>{g.goal}</strong><p>{g.steps}</p><p className="help-shortcuts">{g.keys}</p></article>)}</div>
-  <p className="dialog-note">Jack pauses games and moves everyone on. Refreshing keeps your player and progress. Solo mode is practice, with no competition points. Close this guide with Escape.</p>
+  <div className={`help-games ${active?'single-guide':''}`}>{(active?[active]:current).map(g=><article key={g.id}>{!active&&<h3>{g.name}</h3>}<strong>{g.goal}</strong><p>{g.steps}</p><p className="help-shortcuts">{g.keys}</p></article>)}</div>
+  <p className="dialog-note">Jack pauses games and moves everyone on. Refreshing keeps your player and progress. Solo mode is practice, with no competition points. {modern?'Each game awards 10 / 6 / 3 / 0 championship points by place; tied positions share the average. A tied championship goes to a closest-number tie-break. ':''}Close this guide with Escape.</p>
  </>;
 }
