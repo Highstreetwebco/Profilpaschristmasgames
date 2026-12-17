@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newRoom,transition,snapshot,roster} from '../lib/room-engine.js';
+import {newRoom,transition,snapshot,roster,championship} from '../lib/room-engine.js';
 import {INTRO_DURATION,INTRO_LEAD_IN,introPhase} from '../lib/intro-timeline.js';
 const time=1800000000000;
 const actors=Object.fromEntries(roster.map(p=>[p.id,{key:'session:'+p.id}]));
@@ -108,4 +108,12 @@ test('late arrival joins the next game; a paused solo game can restart for the f
  assert.equal(snapshot(r,actors.jack,seen,time).games.find(g=>g.id==='memory').needsRestart,true);
  r=change(r,'jack','choose',{game:'hangman'});assert.deepEqual(r.rounds.hangman.turns,['stu','jack']);
  r=change(r,'jack','restart_game',{game:'memory',roundId:old,confirmRestart:true});assert.deepEqual(r.rounds.memory.turns,['stu','jack']);assert.notEqual(r.rounds.memory.id,old);
+});
+
+
+test('championship totals all games and resolves a tied lead by completed competitive Battleships placing',()=>{
+ let r=readyRoom();r.participants=roster.map(p=>p.id);r.rounds.battleships={complete:true,solo:false,turns:r.participants,results:[{player:'stu',rank:1,points:5},{player:'jack',rank:2,points:3},{player:'richard',rank:3,points:1},{player:'lauren',rank:4,points:0}]};
+ r.ledger=[{key:'pictionary:x:0',player:'jack',points:1},{key:'hangman:y:0',player:'jack',points:1},{key:'memory:z:ranking',player:'jack',points:3},{key:'battleships:b:ranking',player:'jack',points:3},{key:'memory:z:ranking',player:'stu',points:3},{key:'battleships:b:ranking',player:'stu',points:5},{key:'adjust:bonus',player:'richard',points:2}];
+ const result=championship(r);assert.deepEqual(result.winners,['stu']);assert.equal(result.tiebreak,'battleships');assert.equal(result.standings.find(p=>p.id==='jack').score,8);assert.equal(result.standings.find(p=>p.id==='richard').adjustment,2);assert.equal(result.standings.find(p=>p.id==='lauren').score,0);assert.deepEqual(snapshot(r,actors.jack,seen,time).championship,result);
+ r.rounds.battleships.complete=false;assert.deepEqual(championship(r).winners,['stu','jack']);assert.equal(championship(r).tiebreak,null);
 });
