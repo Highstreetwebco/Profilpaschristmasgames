@@ -112,8 +112,16 @@ test('late arrival joins the next game; a paused solo game can restart for the f
 
 
 test('championship totals all games and resolves a tied lead by completed competitive Battleships placing',()=>{
- let r=readyRoom();r.participants=roster.map(p=>p.id);r.rounds.battleships={complete:true,solo:false,turns:r.participants,results:[{player:'stu',rank:1,points:5},{player:'jack',rank:2,points:3},{player:'richard',rank:3,points:1},{player:'lauren',rank:4,points:0}]};
+ let r=readyRoom();r.scoringVersion=1;r.participants=roster.map(p=>p.id);r.rounds.battleships={complete:true,solo:false,turns:r.participants,results:[{player:'stu',rank:1,points:5},{player:'jack',rank:2,points:3},{player:'richard',rank:3,points:1},{player:'lauren',rank:4,points:0}]};
  r.ledger=[{key:'pictionary:x:0',player:'jack',points:1},{key:'hangman:y:0',player:'jack',points:1},{key:'memory:z:ranking',player:'jack',points:3},{key:'battleships:b:ranking',player:'jack',points:3},{key:'memory:z:ranking',player:'stu',points:3},{key:'battleships:b:ranking',player:'stu',points:5},{key:'adjust:bonus',player:'richard',points:2}];
  const result=championship(r);assert.deepEqual(result.winners,['stu']);assert.equal(result.tiebreak,'battleships');assert.equal(result.standings.find(p=>p.id==='jack').score,8);assert.equal(result.standings.find(p=>p.id==='richard').adjustment,2);assert.equal(result.standings.find(p=>p.id==='lauren').score,0);assert.deepEqual(snapshot(r,actors.jack,seen,time).championship,result);
  r.rounds.battleships.complete=false;assert.deepEqual(championship(r).winners,['stu','jack']);assert.equal(championship(r).tiebreak,null);
+});
+
+
+test('equal-weight championship shares tied places and ignores solo or unfinished rounds',()=>{
+ let r=readyRoom();r.participants=roster.map(p=>p.id);r.rounds.pictionary={complete:true,turns:r.participants};r.rounds.memory={complete:true,turns:r.participants,results:[{player:'jack',clicks:24},{player:'stu',clicks:24},{player:'richard',clicks:30},{player:'lauren',clicks:40}]};r.rounds.hangman={complete:false,turns:r.participants};r.rounds.battleships={complete:true,solo:true,turns:['jack']};
+ r.ledger=[{key:'pictionary:x:0',player:'jack',points:2},{key:'pictionary:x:1',player:'stu',points:2},{key:'hangman:x:1',player:'richard',points:100}];const c=championship(r);assert.equal(c.standings.find(p=>p.id==='jack').score,16);assert.equal(c.standings.find(p=>p.id==='stu').score,16);assert.deepEqual(c.winners,['stu','jack']);assert.equal(c.standings.find(p=>p.id==='richard').score,4.5);assert.equal(c.results.battleships,undefined);
+ r.stage='menu';r=change(r,'jack','podium');assert.equal(r.stage,'tiebreak');assert.equal(snapshot(r,actors.stu,seen,time).finale.answer,null);
+ r=change(r,'stu','tie_answer',{question:0,answer:360});assert.equal(snapshot(r,actors.jack,seen,time).finale.answers,null);r=change(r,'jack','tie_answer',{question:0,answer:368});assert.equal(r.finale.winner,null);r=change(r,'jack','tie_next');assert.equal(r.finale.question,1);r=change(r,'stu','tie_answer',{question:1,answer:604800});r=change(r,'jack','tie_answer',{question:1,answer:600000});assert.equal(r.finale.winner,'stu');r=change(r,'jack','tie_next');assert.equal(r.stage,'podium');assert.deepEqual(championship(r).winners,['stu']);
 });
