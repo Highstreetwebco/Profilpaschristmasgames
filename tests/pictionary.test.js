@@ -7,7 +7,7 @@ const time=1800000000000;
 const actors=Object.fromEntries(roster.map(p=>[p.id,{key:'session:'+p.id}]));
 const seen=Object.fromEntries(Object.values(actors).map(a=>[a.key,time]));
 function change(r,who,type,extra={},now=time){return transition(r,actors[who],{type,game:'pictionary',index:r.rounds.pictionary?.index,roundId:r.rounds.pictionary?.id,requestId:crypto.randomUUID(),...extra},seen,now);}
-function ready(ids=roster.map(p=>p.id)){let r=newRoom();for(const id of ids)r=change(r,id,'join',{player:id});r=change(r,'jack','start',{},time-INTRO_DURATION-INTRO_LEAD_IN);r=change(r,'jack','choose');return change(r,'jack','begin_game');}
+function ready(ids=roster.map(p=>p.id),version=1){let r=newRoom();r.scoringVersion=version;for(const id of ids)r=change(r,id,'join',{player:id});r=change(r,'jack','start',{},time-INTRO_DURATION-INTRO_LEAD_IN);r=change(r,'jack','choose');return change(r,'jack','begin_game');}
 const view=(r,who='jack',now=time)=>snapshot(r,actors[who],seen,now);
 const word=r=>drawingWords[r.rounds.pictionary.deck[r.rounds.pictionary.index]][0];
 const stroke=()=>({stroke:crypto.randomUUID(),colour:'#20352d',width:6,points:[[10,20],[200,80]],canvasEpoch:0});
@@ -53,3 +53,6 @@ test('solo practice has exactly two drawings, supports guessing but awards no po
 test('players excluded at the session start cannot draw or guess',()=>{
  let r=ready(['jack']);r=change(r,'jack','pictionary_start');assert.throws(()=>change(r,'stu','pictionary_guess',{answer:word(r)}),/join as a player/);
 });
+
+
+test('modern scoring gives +2 to first correct guesser and +1 to artist, with no repeat scoring',()=>{let r=change(ready(roster.map(p=>p.id),2),'richard','pictionary_start');const requestId=crypto.randomUUID(),answer=word(r);r=change(r,'stu','pictionary_guess',{answer,requestId});assert.deepEqual(r.ledger.map(x=>[x.player,x.points]),[['stu',2],['richard',1]]);r=change(r,'stu','pictionary_guess',{answer,requestId});assert.equal(r.ledger.length,2);assert.equal(view(r).players.find(p=>p.id==='stu').score,0);for(let i=0;i<8;i++){if(i>0){r=change(r,roster[i%4].id,'pictionary_start');r=change(r,'jack','pictionary_finish');}r=change(r,'jack','pictionary_next');}assert.equal(view(r).players.find(p=>p.id==='stu').score,10);assert.equal(view(r).players.find(p=>p.id==='richard').score,6);});

@@ -6,7 +6,7 @@ import {MEMORY_PREVIEW_MS,MEMORY_LEAD_MS,MEMORY_REVEAL_MS,MEMORY_MATCH_MS,settle
 import {INTRO_DURATION,INTRO_LEAD_IN} from '../lib/intro-timeline.js';
 const time=1800000000000,actors=Object.fromEntries(roster.map(p=>[p.id,{key:'memory:'+p.id}])),seen=Object.fromEntries(Object.values(actors).map(a=>[a.key,time]));
 function action(room,id,type,extra={},now=time){return transition(room,actors[id],{type,game:'memory',roundId:room.rounds.memory?.id,turn:room.rounds.memory?memorySnapshot(room.rounds.memory,{id},now).turn:undefined,requestId:crypto.randomUUID(),...extra},seen,now);}
-function setup(ids=roster.map(p=>p.id),loaded=true){let r=newRoom();for(const id of ids)r=action(r,id,'join',{player:id});r=action(r,'jack','start',{},time-INTRO_DURATION-INTRO_LEAD_IN);r=action(r,'jack','choose');r=action(r,'jack','begin_game');if(loaded)for(const id of ids)r=action(r,id,'memory_loaded');return r;}
+function setup(ids=roster.map(p=>p.id),loaded=true,version=1){let r=newRoom();r.scoringVersion=version;for(const id of ids)r=action(r,id,'join',{player:id});r=action(r,'jack','start',{},time-INTRO_DURATION-INTRO_LEAD_IN);r=action(r,'jack','choose');r=action(r,'jack','begin_game');if(loaded)for(const id of ids)r=action(r,id,'memory_loaded');return r;}
 const view=(r,id='jack',now=time)=>snapshot(r,actors[id],seen,now);
 const playAt=time+MEMORY_LEAD_MS+MEMORY_PREVIEW_MS;
 function ready(ids){const r=action(setup(ids),'jack','memory_start');settleMemory(r.rounds.memory,playAt);return r;}
@@ -60,3 +60,6 @@ test('matched cards settle after the flip animation; misses keep their full stud
  assert.equal(view(r,'jack',playAt+MEMORY_MATCH_MS+MEMORY_REVEAL_MS).round.phase,'playing');
  assert.equal(view(r,'jack',playAt+5000).round.clicks,4);assert.equal(view(r,'jack',playAt+5000).round.found,1);
 });
+
+
+test('modern Memory awards shared championship places and a retired offline player gets zero',()=>{let r=setup(roster.map(p=>p.id),true,2);r=action(r,'jack','memory_start');settleMemory(r.rounds.memory,playAt);for(const id of ['jack','stu','richard'])r=solve(r,id);assert.equal(r.rounds.memory.complete,false);assert.throws(()=>action(r,'jack','memory_forfeit',{player:'lauren'},time),/offline/);const expired={...seen,'memory:lauren':time-21000};r=transition(r,actors.jack,{type:'memory_forfeit',game:'memory',roundId:r.rounds.memory.id,player:'lauren',requestId:crypto.randomUUID()},expired,playAt);assert.equal(r.rounds.memory.complete,true);assert.equal(r.rounds.memory.results.find(p=>p.player==='lauren').forfeited,true);assert.equal(r.rounds.memory.results.find(p=>p.player==='lauren').points,0);for(const id of ['jack','stu','richard'])assert.equal(view(r,id,playAt).players.find(p=>p.id===id).score,19/3);});

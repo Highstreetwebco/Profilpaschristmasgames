@@ -43,6 +43,8 @@ try{
  // Verify that four independent browsers can each pick a name before the host starts.
  const players={richard:client(),stu:client(),jack:client(),lauren:client()};
  const initial=await Promise.all(Object.values(players).map(c=>c.request()));
+ // Keep this historical end-to-end suite exercising the legacy scoring protocol. The modern championship has its own unit scenarios.
+ const legacyRow=await db.prepare('SELECT id,body FROM game_rooms').first();const legacyRoom=JSON.parse(legacyRow.body);legacyRoom.scoringVersion=1;await db.prepare('UPDATE game_rooms SET body=? WHERE id=?').bind(JSON.stringify(legacyRoom),legacyRow.id).run();
  for(const response of initial){assert.equal(response.status,200);assert.equal(response.data.stage,'lobby');assert.equal(response.data.me,null);assert.equal(response.data.isHost,false);assert.equal(response.data.players.length,4);}
  const joins=await Promise.all(Object.entries(players).map(([player,c])=>c.request({type:'join',player})));
  for(const j of joins)assert.equal(j.status,200,JSON.stringify(j.data));

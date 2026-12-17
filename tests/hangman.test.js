@@ -4,7 +4,7 @@ import {newRoom,transition,snapshot,roster} from '../lib/room-engine.js';
 import {INTRO_DURATION,INTRO_LEAD_IN} from '../lib/intro-timeline.js';
 const time=1800000000000,actors=Object.fromEntries(roster.map(p=>[p.id,{key:'session:'+p.id}])),seen=Object.fromEntries(Object.values(actors).map(a=>[a.key,time]));
 function change(r,who,type,extra={}){return transition(r,actors[who],{type,game:'hangman',index:r.rounds.hangman?.index,roundId:r.rounds.hangman?.id,requestId:crypto.randomUUID(),...extra},seen,time);}
-function ready(ids=roster.map(p=>p.id)){let r=newRoom();for(const id of ids)r=change(r,id,'join',{player:id});r=transition(r,actors.jack,{type:'start'},seen,time-INTRO_DURATION-INTRO_LEAD_IN);r=change(r,'jack','choose');return change(r,'jack','begin_game');}
+function ready(ids=roster.map(p=>p.id),version=1){let r=newRoom();r.scoringVersion=version;for(const id of ids)r=change(r,id,'join',{player:id});r=transition(r,actors.jack,{type:'start'},seen,time-INTRO_DURATION-INTRO_LEAD_IN);r=change(r,'jack','choose');return change(r,'jack','begin_game');}
 const view=(r,who='jack')=>snapshot(r,actors[who],seen,time);
 const lock=(r,word='SNOWMAN')=>change(r,r.rounds.hangman.performer,'hangman_set',{word,confirmCategory:true});
 test('game two assigns a category to each setter, exactly one turn each',()=>{const r=ready(),s=view(r);assert.equal(s.games[1].id,'hangman');assert.equal(s.round.total,4);assert.deepEqual(r.rounds.hangman.turns,roster.map(p=>p.id));assert.equal(new Set(r.rounds.hangman.categories).size,4);assert.equal(s.round.started,false);assert.ok(s.round.category);});
@@ -40,3 +40,6 @@ test('existing live rounds without reaction state upgrade when tapped',()=>{let 
 
 
 test('puncher identity and avatar are taken from the session, not forged request fields',()=>{let r=ready();r=change(r,'lauren','hangman_bonk',{direction:1,actor:{id:'jack',name:'Jack',avatar:0},avatar:0,player:'jack'});assert.deepEqual(view(r,'stu').round.elfReaction.hits[0].actor,{id:'lauren',name:'Lauren',avatar:2});assert.equal(view(r).round.elfReaction.hits[0].direction,-1);});
+
+
+test('modern Hangman enforces rotating turns, individual rewards, penalties and host skip',()=>{let r=lock(ready(roster.map(p=>p.id),2));assert.equal(view(r).round.guesser,'stu');assert.throws(()=>change(r,'jack','hangman_letter',{letter:'S'}),/guessing turn/);r=change(r,'stu','hangman_letter',{letter:'S'});assert.equal(view(r).round.guesser,'jack');r=change(r,'jack','hangman_letter',{letter:'Z'});assert.equal(view(r).round.guesser,'lauren');r=change(r,'jack','hangman_skip');assert.equal(view(r).round.guesser,'stu');r=change(r,'stu','hangman_solve',{answer:'SNOWMAN'});assert.deepEqual(r.ledger.map(x=>[x.player,x.points]),[['stu',1],['jack',-1],['stu',3]]);assert.equal(view(r).round.outcome,'saved');assert.equal(view(r).players.find(p=>p.id==='stu').score,0);});

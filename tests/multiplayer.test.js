@@ -128,3 +128,6 @@ test('equal-weight championship shares tied places and ignores solo or unfinishe
 
 
 test('practice is isolated from the championship and cannot alter its scores',()=>{let r=readyRoom();r=change(r,'jack','practice_start');assert.deepEqual(r.participants,['jack']);r=change(r,'jack','choose',{game:'hangman'},r.intro.endsAt);assert.deepEqual(r.rounds.hangman.turns,['jack']);assert.throws(()=>change(r,'jack','adjust',{player:'jack',points:5,reason:'practice'}),/Practice/);r=change(r,'jack','practice_end');assert.equal(r.stage,'lobby');assert.equal(r.ledger.length,0);assert.equal(Object.keys(r.rounds).length,0);assert.equal(r.players.filter(p=>p.owner).length,4);});
+
+
+test('championship movement records rank change after each game',()=>{let r=readyRoom();r.participants=roster.map(p=>p.id);r.rounds.pictionary={complete:true,turns:r.participants};r.rounds.hangman={complete:true,turns:r.participants};r.completedOrder=['pictionary','hangman'];r.ledger=[{key:'pictionary:x',player:'jack',points:4},{key:'pictionary:x',player:'stu',points:2},{key:'hangman:x',player:'stu',points:6},{key:'hangman:x',player:'lauren',points:3}];const c=championship(r);assert.equal(c.standings[0].id,'stu');assert.equal(c.standings[0].rank,1);assert.equal(c.standings[0].movement,1);assert.equal(c.standings.find(p=>p.id==='jack').movement,-1);});
