@@ -40,8 +40,10 @@ try{
  assert.equal((await mf.dispatchFetch('https://game.test/api/room',{headers:{origin:PAGES_ORIGIN}})).status,401);
  assert.equal((await mf.dispatchFetch('https://game.test/api/room',{headers:{origin:PAGES_ORIGIN,authorization:'Bearer invalid'}})).status,401);
 
+ // Verify that four independent browsers can each pick a name before the host starts.
  const players={richard:client(),stu:client(),jack:client(),lauren:client()};
- await Promise.all(Object.values(players).map(c=>c.request()));
+ const initial=await Promise.all(Object.values(players).map(c=>c.request()));
+ for(const response of initial){assert.equal(response.status,200);assert.equal(response.data.stage,'lobby');assert.equal(response.data.me,null);assert.equal(response.data.isHost,false);assert.equal(response.data.players.length,4);}
  const joins=await Promise.all(Object.entries(players).map(([player,c])=>c.request({type:'join',player})));
  for(const j of joins)assert.equal(j.status,200,JSON.stringify(j.data));
  const observer=client();await observer.request();assert.equal((await observer.request({type:'join',player:'richard'})).status,409);assert.equal((await observer.request({type:'join',player:'jack'})).status,409);

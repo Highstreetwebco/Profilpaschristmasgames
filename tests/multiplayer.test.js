@@ -92,3 +92,20 @@ test('an abandoned solo room reopens without clearing the score or round',()=>{
  const expired={...seen,'session:jack':time-21000};r=transition(r,actors.stu,command('join',{player:'stu'}),expired,time);
  assert.equal(r.stage,'lobby');assert.equal(r.rounds.memory.id,id);assert.equal(r.ledger[0].points,2);assert.equal(snapshot(r,actors.stu,expired,time).me,'stu');
 });
+
+
+test('Jack can start immediately and players arriving during intro join the first game',()=>{
+ let r=change(newRoom(),'jack','join',{player:'jack'});r=change(r,'jack','start');
+ for(const id of ['stu','richard','lauren'])r=change(r,id,'join',{player:id},time+100);
+ assert.deepEqual(r.participants,roster.map(p=>p.id));
+ r=change(r,'jack','choose',{game:'pictionary'},r.intro.endsAt);assert.equal(r.rounds.pictionary.turns.length,8);
+ for(const id of ['stu','richard','lauren'])assert.equal(snapshot(r,actors[id],seen,r.intro.endsAt).isHost,false);
+});
+test('late arrival joins the next game; a paused solo game can restart for the full team',()=>{
+ let r=change(newRoom(),'jack','join',{player:'jack'});r=change(r,'jack','start',{},time-INTRO_DURATION-INTRO_LEAD_IN);r=change(r,'jack','choose',{game:'memory'});r=change(r,'jack','begin_game',{game:'memory',roundId:r.rounds.memory.id});
+ const old=r.rounds.memory.id;r=change(r,'stu','join',{player:'stu'});assert.deepEqual(r.participants,['jack']);
+ r=change(r,'jack','menu');assert.deepEqual(r.participants,['stu','jack']);
+ assert.equal(snapshot(r,actors.jack,seen,time).games.find(g=>g.id==='memory').needsRestart,true);
+ r=change(r,'jack','choose',{game:'hangman'});assert.deepEqual(r.rounds.hangman.turns,['stu','jack']);
+ r=change(r,'jack','restart_game',{game:'memory',roundId:old,confirmRestart:true});assert.deepEqual(r.rounds.memory.turns,['stu','jack']);assert.notEqual(r.rounds.memory.id,old);
+});
